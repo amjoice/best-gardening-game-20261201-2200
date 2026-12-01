@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sproutvale — A Four-Season Garden</title>
+<style>
+  :root {
+    --ink: #243318;
+    --paper: #fdf6e3;
+    --panel: #fffdf5;
+    --leaf: #4a7c2f;
+    --leaf-dark: #355c20;
+    --soil: #7a5230;
+    --sky: #bfe3f2;
+    --accent: #e8a33d;
+    --danger: #c0533a;
+    --line: #d8cfae;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #2e4a22; font-family: "Segoe UI", Verdana, sans-serif; color: var(--ink); }
+  #app { max-width: 1240px; margin: 0 auto; padding: 10px 12px 14px; }
+  header#topbar {
+    background: linear-gradient(180deg, #fffdf5, #f7ecd2);
+    border: 2px solid var(--leaf-dark); border-radius: 12px;
+    padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+    box-shadow: 0 3px 0 rgba(0,0,0,.25);
+  }
+  #game-title { font-size: 22px; font-weight: 800; letter-spacing: .3px; color: var(--leaf-dark); }
+  #game-title small { display: block; font-size: 11px; font-weight: 600; color: #6b7a52; letter-spacing: .6px; text-transform: uppercase; }
+  .stat { background: var(--panel); border: 1.5px solid var(--line); border-radius: 9px; padding: 4px 10px; font-size: 14px; font-weight: 700; }
+  .stat .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .7px; color: #7a845f; display: block; font-weight: 700; }
+  #calendar-strip { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+  .cal-day { width: 26px; height: 30px; border-radius: 6px; border: 1.5px solid var(--line); background: #fff;
+    font-size: 11px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+  .cal-day .season-dot { font-size: 8px; font-weight: 700; }
+  .cal-day.today { border-color: var(--leaf-dark); background: #dff0c8; box-shadow: 0 0 0 2px var(--leaf); }
+  .cal-day.past { opacity: .45; }
+  .cal-season-spring { background: #eaf7dc; } .cal-season-summer { background: #fff3c4; }
+  .cal-season-autumn { background: #fde3c2; } .cal-season-winter { background: #e2eefc; }
+  #layout { display: flex; gap: 10px; margin-top: 10px; align-items: flex-start; }
+  #stage-wrap { flex: 1 1 auto; min-width: 0; }
+  canvas#garden { width: 100%; height: auto; display: block; border: 3px solid var(--leaf-dark); border-radius: 12px; background: #8fbf6a; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+  aside#side { width: 300px; flex: 0 0 300px; display: flex; flex-direction: column; gap: 10px; }
+  .panel { background: var(--panel); border: 2px solid var(--leaf-dark); border-radius: 12px; padding: 10px 12px; box-shadow: 0 3px 0 rgba(0,0,0,.22); }
+  .panel h2 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .8px; color: var(--leaf-dark); }
+  .inv-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 6px; border-radius: 7px; font-size: 13.5px; font-weight: 600; }
+  .inv-row:nth-child(even) { background: #f6efdb; }
+  .inv-row.selected { outline: 2px solid var(--leaf); background: #eaf5d8; }
+  .inv-row button { font: inherit; font-size: 12px; font-weight: 700; border: 1.5px solid var(--leaf-dark); background: #fff; border-radius: 7px; padding: 2px 8px; cursor: pointer; }
+  .inv-row button:hover { background: #dff0c8; }
+  .inv-row button:disabled { opacity: .45; cursor: default; }
+  #toolbar { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .tool-btn { flex: 1 1 120px; font: inherit; font-size: 14px; font-weight: 800; padding: 10px 6px; border-radius: 10px;
+    border: 2px solid var(--leaf-dark); background: var(--panel); cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+  .tool-btn small { display: block; font-size: 10.5px; font-weight: 600; color: #6b7a52; }
+  .tool-btn.active { background: #dff0c8; box-shadow: inset 0 0 0 2px var(--leaf); }
+  #sleep-btn { background: #35486e; color: #fff; border-color: #22304d; }
+  #sleep-btn small { color: #b9c8e6; }
+  #message { min-height: 22px; margin-top: 8px; font-size: 14.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  #help { color: #e9f2d8; font-size: 12.5px; margin-top: 2px; line-height: 1.5; }
+  #help b { color: #fff; }
+  #overlay { position: fixed; inset: 0; background: rgba(20,32,14,.72); display: none; align-items: center; justify-content: center; z-index: 20; }
+  #overlay.show { display: flex; }
+  #overlay-card { background: var(--paper); border: 3px solid var(--leaf-dark); border-radius: 16px; max-width: 520px; width: calc(100% - 40px); padding: 22px 26px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  #overlay-card h1 { margin: 0 0 8px; font-size: 26px; color: var(--leaf-dark); }
+  #overlay-card p { font-size: 15px; line-height: 1.55; }
+  #overlay-card button { font: inherit; font-size: 16px; font-weight: 800; padding: 10px 26px; border-radius: 10px; border: 2px solid var(--leaf-dark); background: var(--leaf); color: #fff; cursor: pointer; margin-top: 8px; }
+  #overlay-card button:hover { background: var(--leaf-dark); }
+  .meter { height: 10px; background: #e6dfc6; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+  .meter > div { height: 100%; transition: width .25s; }
+  #can-meter > div { background: #4a90c2; }
+  #energy-meter > div { background: var(--accent); }
+  @media (max-width: 900px) { #layout { flex-direction: column; } aside#side { width: 100%; flex: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="game-title">Sproutvale<small>A four-season garden</small></div>
+    <div class="stat"><span class="lbl">Day</span><span id="stat-day">1</span></div>
+    <div class="stat"><span class="lbl">Season</span><span id="stat-season">Spring</span></div>
+    <div class="stat"><span class="lbl">Weather</span><span id="stat-weather">Sunny</span></div>
+    <div class="stat"><span class="lbl">Coins</span><span id="stat-coins">0</span></div>
+    <div class="stat"><span class="lbl">Goal</span><span id="stat-goal">0 / 500</span></div>
+    <div id="calendar-strip" title="Season calendar: 28 days, four seasons"></div>
+  </header>
+  <div id="layout">
+    <div id="stage-wrap">
+      <canvas id="garden" width="960" height="600"></canvas>
+      <div id="toolbar">
+        <button class="tool-btn" id="tool-plant">Plant seed<small>click a bed &middot; key P</small></button>
+        <button class="tool-btn" id="tool-water">Watering can<small>click a bed &middot; key T</small></button>
+        <button class="tool-btn" id="tool-harvest">Harvest<small>click a ripe crop &middot; key H</small></button>
+        <button class="tool-btn" id="tool-compost">Compost<small>restore soil &middot; key C</small></button>
+        <button class="tool-btn" id="sleep-btn">Sleep &rarr; next day<small>ends the day &middot; key Enter</small></button>
+      </div>
+      <div id="message"></div>
+      <div id="help">Walk with <b>WASD / arrows</b>. Press <b>E</b> to use the tool on the bed you face, or <b>click</b> any bed.
+      Keys <b>1&ndash;6</b> pick a seed. Refill the can at the <b>well</b> (top right). Sell harvests in the inventory panel.
+      Goal: earn <b>500 coins</b> before the year ends (day 28) &mdash; then keep gardening into Year 2.</div>
+    </div>
+    <aside id="side">
+      <section class="panel" id="can-panel">
+        <h2>Watering can in hand</h2>
+        <div class="meter" id="can-meter"><div style="width:100%"></div></div>
+        <div style="font-size:13px;font-weight:700;margin-top:4px"><span id="can-text">Full (8 / 8)</span> &mdash; walk to the well to refill</div>
+        <h2 style="margin-top:12px">Energy</h2>
+        <div class="meter" id="energy-meter"><div style="width:100%"></div></div>
+        <div style="font-size:13px;font-weight:700;margin-top:4px"><span id="energy-text">100 / 100</span></div>
+      </section>
+      <section class="panel" id="seed-panel">
+        <h2>Seed inventory</h2>
+        <div id="seed-list"></div>
+      </section>
+      <section class="panel" id="harvest-panel">
+        <h2>Harvest inventory</h2>
+        <div id="harvest-list"></div>
+      </section>
+      <section class="panel" id="order-panel">
+        <h2>Today's order</h2>
+        <div id="order-text" style="font-size:13.5px;font-weight:600;line-height:1.5"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+<div id="overlay"><div id="overlay-card">
+  <h1 id="overlay-title">Welcome to Sproutvale</h1>
+  <p id="overlay-body"></p>
+  <button id="overlay-btn">Start gardening</button>
+</div></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
